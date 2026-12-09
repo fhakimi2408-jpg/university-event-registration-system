@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
 
@@ -38,6 +40,10 @@ function createMemoryStore() {
 
   return {
     mode: 'memory',
+
+    async ensureReady() {
+      return true;
+    },
 
     async healthCheck() {
       return { ok: true, mode: 'memory' };
@@ -232,12 +238,16 @@ function createMemoryStore() {
 // MySQL Pool Store (university_event_db)
 // ==========================================================
 function createMySqlStore() {
-  const pool = mysql.createPool({
-    host: process.env.DB_HOST || 'localhost',
+  const dbConfig = {
+    host: process.env.DB_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
-    database: process.env.DB_NAME || 'university_event_db',
+    database: process.env.DB_NAME || 'university_event_db'
+  };
+
+  const pool = mysql.createPool({
+    ...dbConfig,
     waitForConnections: true,
     connectionLimit: 10,
     dateStrings: true
@@ -253,6 +263,30 @@ function createMySqlStore() {
 
   return {
     mode: 'mysql',
+
+    async ensureReady() {
+      const bootstrap = await mysql.createConnection({
+        host: dbConfig.host,
+        port: dbConfig.port,
+        user: dbConfig.user,
+        password: dbConfig.password,
+        multipleStatements: true
+      });
+      try {
+        await bootstrap.query(`CREATE DATABASE IF NOT EXISTS \`${dbConfig.database}\``);
+        const [tables] = await bootstrap.query(
+          `SELECT COUNT(*) AS cnt FROM information_schema.tables WHERE table_schema = ? AND table_name = 'Student'`,
+          [dbConfig.database]
+        );
+        if (Number(tables[0].cnt) === 0) {
+          const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+          await bootstrap.query(schemaSql);
+          console.log(`Initialized MySQL database "${dbConfig.database}" from database/schema.sql.`);
+        }
+      } finally {
+        await bootstrap.end();
+      }
+    },
 
     async healthCheck() {
       await pool.query('SELECT 1');

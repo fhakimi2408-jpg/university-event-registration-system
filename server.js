@@ -259,13 +259,26 @@ app.get('*', (req, res) => {
 });
 
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log('=====================================================');
-    console.log(' University Event Registration System (Team G2)');
-    console.log(` Database Mode : ${db.mode.toUpperCase()}`);
-    console.log(` Server URL    : http://localhost:${PORT}`);
-    console.log('=====================================================');
-  });
+  db.ensureReady()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log('=====================================================');
+        console.log(' University Event Registration System (Team G2)');
+        console.log(` Database Mode : ${db.mode.toUpperCase()}`);
+        console.log(` Server URL    : http://localhost:${PORT}`);
+        console.log('=====================================================');
+      });
+    })
+    .catch((err) => {
+      const detail =
+        err.message ||
+        err.code ||
+        (err.errors && err.errors.map((e) => e.message || e.code).join('; ')) ||
+        String(err);
+      console.error('MySQL connection failed:', detail);
+      console.error('Make sure Laragon MySQL is started on port 3306, or run "npm run start:memory" for offline mode.');
+      process.exit(1);
+    });
 }
 
 module.exports = app;
