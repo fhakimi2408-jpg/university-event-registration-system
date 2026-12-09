@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Portal | University Event Registration System</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar admin-bar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G2</div>
+        <div>
+          <div class="brand-title">University Event Registration</div>
+          <div class="brand-sub">Administrator Approval Panel</div>
+        </div>
+      </div>
+      <div class="user-actions">
+        <div class="user-chip">
+          <strong id="adminName">Loading...</strong>
+          <span id="adminEmail"></span>
+        </div>
+        <button type="button" class="btn btn-outline-light btn-sm" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="adminAlert" class="alert" role="alert"></div>
+
+    <div class="page-header">
+      <div>
+        <h2>Registration Approvals &amp; Overview</h2>
+        <p>Review incoming student submissions and approve or reject Pending registrations (FR5).</p>
+      </div>
+      <button type="button" class="btn btn-outline" id="refreshBtn">Refresh Records</button>
+    </div>
+
+    <!-- Summary Stats -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Records</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card pending">
+        <div class="stat-label">Pending Review</div>
+        <div class="stat-value" id="statPending">0</div>
+      </div>
+      <div class="stat-card approved">
+        <div class="stat-label">Approved</div>
+        <div class="stat-value" id="statApproved">0</div>
+      </div>
+      <div class="stat-card rejected">
+        <div class="stat-label">Rejected</div>
+        <div class="stat-value" id="statRejected">0</div>
+      </div>
+    </section>
+
+    <!-- Submissions Table -->
+    <section class="card">
+      <div class="card-header">
+        <div class="filter-pills" id="filterPills">
+          <button type="button" class="filter-pill active" data-filter="ALL">All</button>
+          <button type="button" class="filter-pill" data-filter="Pending">Pending</button>
+          <button type="button" class="filter-pill" data-filter="Approved">Approved</button>
+          <button type="button" class="filter-pill" data-filter="Rejected">Rejected</button>
+        </div>
+        <div class="toolbar">
+          <input type="search" class="form-control" id="searchInput" placeholder="Search student, faculty, or event..." style="width: 260px;">
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Record ID</th>
+              <th>Student</th>
+              <th>Event</th>
+              <th>Submission Date</th>
+              <th>Status</th>
+              <th>Reviewed By</th>
+              <th>Decision (FR5)</th>
+            </tr>
+          </thead>
+          <tbody id="adminRecordsBody">
+            <tr><td colspan="7" class="muted">Loading submissions...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let allRecords = [];
+    let activeFilter = 'ALL';
+    let alertTimer = null;
+
+    function showAlert(msg, type = 'success') {
+      const box = document.getElementById('adminAlert');
+      box.className = `alert alert-${type} show`;
+      box.textContent = msg;
+      clearTimeout(alertTimer);
+      alertTimer = setTimeout(() => {
+        box.className = 'alert';
+      }, 4500);
+    }
+
+    function formatDate(val) {
+      if (!val) return '-';
+      const d = new Date(val);
+      return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleString();
+    }
+
+    async function verifyAdminSession() {
+      const res = await fetch('/api/auth/me');
+      if (!res.ok) {
+        window.location.href = '/index.html';
+        return null;
+      }
+      const data = await res.json();
+      if (data.user.role !== 'admin') {
+        window.location.href = '/student.html';
+        return null;
+      }
+      document.getElementById('adminName').textContent = data.user.full_name;
+      document.getElementById('adminEmail').textContent = data.user.email;
+      return data.user;
+    }
+
+    async function loadAdminRecords() {
+      const res = await fetch('/api/admin/records');
+      if (!res.ok) {
+        showAlert('Failed to fetch registration records.', 'danger');
+        return;
+      }
+      const data = await res.json();
+      allRecords = data.records || [];
+      renderStats();
+      renderTable();
+    }
+
+    function renderStats() {
+      document.getElementById('statTotal').textContent = allRecords.length;
+      document.getElementById('statPending').textContent = allRecords.filter((r) => r.status === 'Pending').length;
+      document.getElementById('statApproved').textContent = allRecords.filter((r) => r.status === 'Approved').length;
+      document.getElementById('statRejected').textContent = allRecords.filter((r) => r.status === 'Rejected').length;
+    }
+
+    function renderTable() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = allRecords.filter((r) => {
+        const matchesStatus = activeFilter === 'ALL' || r.status === activeFilter;
+        if (!matchesStatus) return false;
+        if (!query) return true;
+        const haystack = `${r.student_name} ${r.student_email} ${r.student_faculty} ${r.event_name} ${r.location}`.toLowerCase();
+        return haystack.includes(query);
+      });
+
+      const tbody = document.getElementById('adminRecordsBody');
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        td.className = 'muted';
+        td.textContent = 'No matching registration records found.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      filtered.forEach((rec) => {
+        const tr = document.createElement('tr');
+
+        const tdId = document.createElement('td');
+        const strongId = document.createElement('strong');
+        strongId.textContent = `#${rec.record_id}`;
+        tdId.appendChild(strongId);
+
+        const tdStudent = document.createElement('td');
+        const sName = document.createElement('strong');
+        sName.textContent = rec.student_name;
+        const sSub = document.createElement('div');
+        sSub.className = 'muted';
+        sSub.textContent = `${rec.student_faculty} · ${rec.student_email}`;
+        tdStudent.append(sName, sSub);
+
+        const tdEvent = document.createElement('td');
+        const eName = document.createElement('strong');
+        eName.textContent = rec.event_name;
+        const eSub = document.createElement('div');
+        eSub.className = 'muted';
+        eSub.textContent = `${rec.event_date} · ${rec.location}`;
+        tdEvent.append(eName, eSub);
+
+        const tdDate = document.createElement('td');
+        tdDate.textContent = formatDate(rec.submission_date);
+
+        const tdStatus = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = `badge badge-${rec.status}`;
+        badge.textContent = rec.status;
+        tdStatus.appendChild(badge);
+
+        const tdReviewer = document.createElement('td');
+        tdReviewer.className = 'muted';
+        tdReviewer.textContent = rec.reviewed_by_name || '-';
+
+        const tdDecision = document.createElement('td');
+        if (rec.status === 'Pending') {
+          const wrap = document.createElement('div');
+          wrap.className = 'toolbar';
+
+          const appBtn = document.createElement('button');
+          appBtn.type = 'button';
+          appBtn.className = 'btn btn-success btn-sm';
+          appBtn.textContent = 'Approve';
+          appBtn.addEventListener('click', () => updateStatus(rec.record_id, 'Approved'));
+
+          const rejBtn = document.createElement('button');
+          rejBtn.type = 'button';
+          rejBtn.className = 'btn btn-danger btn-sm';
+          rejBtn.textContent = 'Reject';
+          rejBtn.addEventListener('click', () => updateStatus(rec.record_id, 'Rejected'));
+
+          wrap.append(appBtn, rejBtn);
+          tdDecision.appendChild(wrap);
+        } else {
+          const done = document.createElement('span');
+          done.className = 'muted';
+          done.textContent = `Decided (${rec.status})`;
+          tdDecision.appendChild(done);
+        }
+
+        tr.append(tdId, tdStudent, tdEvent, tdDate, tdStatus, tdReviewer, tdDecision);
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function updateStatus(recordId, decision) {
+      if (!confirm(`Mark Registration #${recordId} as ${decision}?`)) return;
+      const res = await fetch(`/api/admin/records/${recordId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: decision })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showAlert(data.message || 'Could not update status.', 'danger');
+        return;
+      }
+      showAlert(`Registration #${recordId} has been ${decision}.`);
+      await loadAdminRecords();
+    }
+
+    document.getElementById('filterPills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-pill');
+      if (!btn) return;
+      document.querySelectorAll('.filter-pill').forEach((p) => p.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.getAttribute('data-filter');
+      renderTable();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+    document.getElementById('refreshBtn').addEventListener('click', loadAdminRecords);
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/index.html';
+    });
+
+    (async () => {
+      const user = await verifyAdminSession();
+      if (user) await loadAdminRecords();
+    })();
+  </script>
+</body>
+</html>

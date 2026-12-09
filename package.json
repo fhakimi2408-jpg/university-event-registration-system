@@ -1,0 +1,19 @@
+{
+  "name": "university-event-registration-system",
+  "version": "1.0.0",
+  "description": "University Event Registration System (DES3083 Group G2) - Node.js, Express, and MySQL",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:memory": "node -e \"process.env.DB_MODE='memory'; require('./server.js')\"",
+    "db:init": "node database/init.js",
+    "test": "node tests/api.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-session": "^1.18.2",
+    "mysql2": "^3.11.4"
+  }
+}

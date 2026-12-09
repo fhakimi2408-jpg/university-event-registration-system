@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In | University Event Registration System</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth-page">
+  <div class="auth-wrapper">
+    <div class="auth-banner">
+      <span class="auth-pill">DES3083 · TEAM G2</span>
+      <h1>University Event Registration</h1>
+      <p>Campus Event Application &amp; Approval Portal</p>
+    </div>
+
+    <div class="auth-body">
+      <div class="tab-switch">
+        <button type="button" class="tab-btn active" id="tabLogin">Sign In</button>
+        <button type="button" class="tab-btn" id="tabRegister">Student Sign Up</button>
+      </div>
+
+      <div id="authAlert" class="alert alert-danger" role="alert"></div>
+
+      <!-- Login Form (FR1) -->
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label" for="loginEmail">University Email</label>
+          <input class="form-control" type="email" id="loginEmail" placeholder="e.g. haziq@student.edu.my" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="loginPassword">Password</label>
+          <input class="form-control" type="password" id="loginPassword" placeholder="Enter your password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn">Sign In to Portal</button>
+
+        <div class="demo-box">
+          <div class="demo-box-title">Quick Demo Credentials (Dummy Database)</div>
+          <div class="demo-btn-row">
+            <button type="button" class="btn btn-outline btn-sm" id="fillStudentDemo">Student: Haziq</button>
+            <button type="button" class="btn btn-outline btn-sm" id="fillStudent2Demo">Student: Aina</button>
+            <button type="button" class="btn btn-outline btn-sm" id="fillAdminDemo">Admin: Dr. Ahmad</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Student Registration Form -->
+      <form id="registerForm" class="hidden">
+        <div class="form-group">
+          <label class="form-label" for="regFullName">Full Name</label>
+          <input class="form-control" type="text" id="regFullName" placeholder="e.g. Siti Nurhaliza" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regEmail">Student Email</label>
+          <input class="form-control" type="email" id="regEmail" placeholder="e.g. siti@student.edu.my" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regFaculty">Faculty</label>
+          <select class="form-select" id="regFaculty" required>
+            <option value="">-- Select Faculty --</option>
+            <option value="Faculty of Computing">Faculty of Computing</option>
+            <option value="Faculty of Engineering">Faculty of Engineering</option>
+            <option value="Faculty of Business">Faculty of Business</option>
+            <option value="Faculty of Education">Faculty of Education</option>
+            <option value="Faculty of Science & Mathematics">Faculty of Science &amp; Mathematics</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regPassword">Password (min. 6 characters)</label>
+          <input class="form-control" type="password" id="regPassword" minlength="6" placeholder="Create password" required>
+        </div>
+        <button type="submit" class="btn btn-navy btn-block" id="registerSubmitBtn">Create Student Account</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const authAlert = document.getElementById('authAlert');
+
+    function showAlert(msg, type = 'danger') {
+      authAlert.className = `alert alert-${type} show`;
+      authAlert.textContent = msg;
+    }
+
+    function clearAlert() {
+      authAlert.className = 'alert';
+      authAlert.textContent = '';
+    }
+
+    tabLogin.addEventListener('click', () => {
+      tabLogin.classList.add('active');
+      tabRegister.classList.remove('active');
+      loginForm.classList.remove('hidden');
+      registerForm.classList.add('hidden');
+      clearAlert();
+    });
+
+    tabRegister.addEventListener('click', () => {
+      tabRegister.classList.add('active');
+      tabLogin.classList.remove('active');
+      registerForm.classList.remove('hidden');
+      loginForm.classList.add('hidden');
+      clearAlert();
+    });
+
+    // Demo quick-fill buttons
+    document.getElementById('fillStudentDemo').addEventListener('click', () => {
+      document.getElementById('loginEmail').value = 'haziq@student.edu.my';
+      document.getElementById('loginPassword').value = 'student123';
+    });
+
+    document.getElementById('fillStudent2Demo').addEventListener('click', () => {
+      document.getElementById('loginEmail').value = 'aina@student.edu.my';
+      document.getElementById('loginPassword').value = 'student123';
+    });
+
+    document.getElementById('fillAdminDemo').addEventListener('click', () => {
+      document.getElementById('loginEmail').value = 'admin.razak@university.edu.my';
+      document.getElementById('loginPassword').value = 'admin123';
+    });
+
+    // Redirect if already authenticated
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (res.ok) {
+          const data = await res.json();
+          window.location.href = data.user.role === 'admin' ? '/admin.html' : '/student.html';
+        }
+      } catch (_) {}
+    })();
+
+    // Login submission
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          showAlert(data.message || 'Sign in failed.');
+          return;
+        }
+        window.location.href = data.user.role === 'admin' ? '/admin.html' : '/student.html';
+      } catch (err) {
+        showAlert('Unable to connect to the server.');
+      }
+    });
+
+    // Student Sign Up submission
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const payload = {
+        full_name: document.getElementById('regFullName').value.trim(),
+        email: document.getElementById('regEmail').value.trim(),
+        faculty: document.getElementById('regFaculty').value,
+        password: document.getElementById('regPassword').value
+      };
+
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          showAlert(data.message || 'Could not register account.');
+          return;
+        }
+        window.location.href = '/student.html';
+      } catch (err) {
+        showAlert('Unable to connect to the server.');
+      }
+    });
+  </script>
+</body>
+</html>
