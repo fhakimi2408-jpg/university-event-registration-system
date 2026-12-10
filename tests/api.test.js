@@ -95,27 +95,62 @@ test('FR1-FR5 End-to-End Student & Admin Workflow', async () => {
   assert.equal(initialRecs.status, 200);
   assert.equal(initialRecs.data.records.length, 1); // Seeded record #1 (event 1, Pending)
 
-  // 5. FR2: Create new registration for Event 2
-  const createRes = await request('POST', '/api/student/records', { event_id: 2 }, studentCookie);
+  // 5. FR2: Create new registration for Event 2 (requires matric_no and phone_number)
+  const missingFields = await request('POST', '/api/student/records', { event_id: 2 }, studentCookie);
+  assert.equal(missingFields.status, 400);
+
+  const createRes = await request(
+    'POST',
+    '/api/student/records',
+    {
+      event_id: 2,
+      matric_no: 'D20241110929',
+      phone_number: '011-23456789',
+      participant_notes: 'Vegetarian meal'
+    },
+    studentCookie
+  );
   assert.equal(createRes.status, 201);
   assert.equal(createRes.data.record.status, 'Pending');
+  assert.equal(createRes.data.record.matric_no, 'D20241110929');
   const createdId = createRes.data.record.record_id;
 
   // Duplicate active registration should be blocked
-  const dupRes = await request('POST', '/api/student/records', { event_id: 2 }, studentCookie);
+  const dupRes = await request(
+    'POST',
+    '/api/student/records',
+    { event_id: 2, matric_no: 'D20241110929', phone_number: '011-23456789' },
+    studentCookie
+  );
   assert.equal(dupRes.status, 409);
 
   // 6. FR4: Update Pending registration to Event 3
-  const updateRes = await request('PUT', `/api/student/records/${createdId}`, { event_id: 3 }, studentCookie);
+  const updateRes = await request(
+    'PUT',
+    `/api/student/records/${createdId}`,
+    {
+      event_id: 3,
+      matric_no: 'D20241110929',
+      phone_number: '019-9998888',
+      participant_notes: 'Updated phone'
+    },
+    studentCookie
+  );
   assert.equal(updateRes.status, 200);
   assert.equal(updateRes.data.record.event_id, 3);
+  assert.equal(updateRes.data.record.phone_number, '019-9998888');
 
   // 7. FR3: Delete Pending registration
   const deleteRes = await request('DELETE', `/api/student/records/${createdId}`, null, studentCookie);
   assert.equal(deleteRes.status, 200);
 
   // 8. Create another registration so Admin can approve it
-  const createForAdmin = await request('POST', '/api/student/records', { event_id: 2 }, studentCookie);
+  const createForAdmin = await request(
+    'POST',
+    '/api/student/records',
+    { event_id: 2, matric_no: 'D20241110929', phone_number: '011-23456789' },
+    studentCookie
+  );
   assert.equal(createForAdmin.status, 201);
   const reviewTargetId = createForAdmin.data.record.record_id;
 
@@ -155,7 +190,7 @@ test('FR1-FR5 End-to-End Student & Admin Workflow', async () => {
   const lockedUpdate = await request(
     'PUT',
     `/api/student/records/${reviewTargetId}`,
-    { event_id: 3 },
+    { event_id: 3, matric_no: 'D20241110929', phone_number: '011-23456789' },
     studentRelogin.cookie
   );
   assert.equal(lockedUpdate.status, 400);
@@ -168,12 +203,22 @@ test('FR1-FR5 End-to-End Student & Admin Workflow', async () => {
   );
   assert.equal(lockedDelete.status, 400);
 
-  // 12. Student Sign Up creates a new student
+  // 12. Student Sign Up validates confirm_password and creates a new student
+  const mismatchSignup = await request('POST', '/api/auth/register', {
+    full_name: 'Siti Nurhaliza',
+    email: 'siti@student.edu.my',
+    faculty: 'Faculty of Education',
+    password: 'password123',
+    confirm_password: 'differentpassword'
+  });
+  assert.equal(mismatchSignup.status, 400);
+
   const signupRes = await request('POST', '/api/auth/register', {
     full_name: 'Siti Nurhaliza',
     email: 'siti@student.edu.my',
     faculty: 'Faculty of Education',
-    password: 'password123'
+    password: 'password123',
+    confirm_password: 'password123'
   });
   assert.equal(signupRes.status, 201);
   assert.equal(signupRes.data.user.role, 'student');

@@ -54,6 +54,10 @@
         <label class="form-label" for="regPassword">Password</label>
         <input class="form-control" type="password" id="regPassword" minlength="6" placeholder="At least 6 characters" required>
       </div>
+      <div class="form-group">
+        <label class="form-label" for="regConfirmPassword">Confirm Password</label>
+        <input class="form-control" type="password" id="regConfirmPassword" minlength="6" placeholder="Re-enter password" required>
+      </div>
       <button type="submit" class="btn btn-primary btn-block">Register</button>
     </form>
   </div>
@@ -127,11 +131,19 @@
     registerForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       clearAlert();
+      const password = document.getElementById('regPassword').value;
+      const confirm_password = document.getElementById('regConfirmPassword').value;
+      if (password !== confirm_password) {
+        showAlert('Passwords do not match.');
+        return;
+      }
+
       const payload = {
         full_name: document.getElementById('regFullName').value.trim(),
         email: document.getElementById('regEmail').value.trim(),
         faculty: document.getElementById('regFaculty').value,
-        password: document.getElementById('regPassword').value
+        password,
+        confirm_password
       };
 
       try {

@@ -37,6 +37,9 @@ CREATE TABLE IF NOT EXISTS Record (
     student_id INT NOT NULL,
     event_id INT NOT NULL,
     admin_id INT NULL,
+    matric_no VARCHAR(30) NULL,
+    phone_number VARCHAR(30) NULL,
+    participant_notes VARCHAR(255) NULL,
     submission_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     status ENUM('Pending', 'Approved', 'Rejected') NOT NULL DEFAULT 'Pending',
 
@@ -73,7 +76,7 @@ INSERT IGNORE INTO Event (event_id, event_name, event_date, location, max_partic
 (2, 'Career & Internship Fair', '2027-01-10', 'Main Concourse Hall', 300),
 (3, 'AI & Web Development Workshop', '2027-01-18', 'Computer Lab 3, Block B', 40);
 
-INSERT IGNORE INTO Record (record_id, student_id, event_id, admin_id, status) VALUES
-(1, 1, 1, NULL, 'Pending'),
-(2, 2, 1, 1, 'Approved'),
-(3, 3, 3, 2, 'Rejected');
+INSERT IGNORE INTO Record (record_id, student_id, event_id, admin_id, matric_no, phone_number, participant_notes, status) VALUES
+(1, 1, 1, NULL, 'D20241110929', '011-23456789', 'Web development track', 'Pending'),
+(2, 2, 1, 1, 'D20241110834', '012-34567890', 'No dietary restrictions', 'Approved'),
+(3, 3, 3, 2, 'D20241110844', '013-98765432', 'Bringing own laptop', 'Rejected');

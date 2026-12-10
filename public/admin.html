@@ -44,7 +44,7 @@
             <tr>
               <th>ID</th>
               <th>Student</th>
-              <th>Faculty</th>
+              <th>Participant Info</th>
               <th>Event</th>
               <th>Submitted</th>
               <th>Status</th>
@@ -121,7 +121,7 @@
         const matchesStatus = activeFilter === 'ALL' || r.status === activeFilter;
         if (!matchesStatus) return false;
         if (!query) return true;
-        const haystack = `${r.student_name} ${r.student_email} ${r.student_faculty} ${r.event_name} ${r.location}`.toLowerCase();
+        const haystack = `${r.student_name} ${r.student_email} ${r.student_faculty} ${r.matric_no || ''} ${r.phone_number || ''} ${r.participant_notes || ''} ${r.event_name} ${r.location}`.toLowerCase();
         return haystack.includes(query);
       });
 
@@ -154,7 +154,18 @@
         tdStudent.append(sName, sMail);
 
         const tdFaculty = document.createElement('td');
-        tdFaculty.textContent = rec.student_faculty;
+        const facLine = document.createElement('div');
+        facLine.textContent = rec.student_faculty;
+        const infoLine = document.createElement('div');
+        infoLine.className = 'muted';
+        infoLine.textContent = [rec.matric_no, rec.phone_number].filter(Boolean).join(' · ') || '-';
+        tdFaculty.append(facLine, infoLine);
+        if (rec.participant_notes) {
+          const noteLine = document.createElement('div');
+          noteLine.className = 'muted';
+          noteLine.textContent = rec.participant_notes;
+          tdFaculty.appendChild(noteLine);
+        }
 
         const tdEvent = document.createElement('td');
         const eName = document.createElement('div');

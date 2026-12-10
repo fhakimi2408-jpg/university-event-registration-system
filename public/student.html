@@ -58,6 +58,7 @@
               <th>ID</th>
               <th>Event</th>
               <th>Date &amp; Location</th>
+              <th>Participant Details</th>
               <th>Submitted</th>
               <th>Status</th>
               <th>Reviewed By</th>
@@ -65,34 +66,52 @@
             </tr>
           </thead>
           <tbody id="recordsBody">
-            <tr><td colspan="7" class="muted">Loading registrations...</td></tr>
+            <tr><td colspan="8" class="muted">Loading registrations...</td></tr>
           </tbody>
         </table>
       </div>
     </section>
   </main>
 
+  <!-- Register for Event Modal -->
   <div class="modal-backdrop" id="createModal">
     <div class="modal-box">
       <div class="modal-head">
-        <h4>Register for Event</h4>
+        <h4>Event Registration Form</h4>
         <button type="button" class="modal-close" data-close="createModal">&times;</button>
       </div>
       <form id="createRecordForm">
         <div class="modal-body">
-          <div class="form-group" style="margin-bottom: 0;">
+          <div class="form-group">
+            <label class="form-label" for="createStudentName">Participant Name</label>
+            <input class="form-control" type="text" id="createStudentName" readonly style="background: #f3f4f6;">
+          </div>
+          <div class="form-group">
             <label class="form-label" for="createEventSelect">Event</label>
             <select class="form-select" id="createEventSelect" required></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="createMatricNo">Matric Number</label>
+            <input class="form-control" type="text" id="createMatricNo" placeholder="e.g. D20241110929" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="createPhone">Phone Number</label>
+            <input class="form-control" type="tel" id="createPhone" placeholder="e.g. 011-23456789" required>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="createNotes">Remarks / Dietary / Track (Optional)</label>
+            <textarea class="form-control" id="createNotes" rows="2" placeholder="Any notes for the organizer"></textarea>
           </div>
         </div>
         <div class="modal-foot">
           <button type="button" class="btn btn-default" data-close="createModal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Submit</button>
+          <button type="submit" class="btn btn-primary">Submit Registration</button>
         </div>
       </form>
     </div>
   </div>
 
+  <!-- Update Pending Registration Modal -->
   <div class="modal-backdrop" id="editModal">
     <div class="modal-box">
       <div class="modal-head">
@@ -102,20 +121,33 @@
       <form id="editRecordForm">
         <input type="hidden" id="editRecordId">
         <div class="modal-body">
-          <div class="form-group" style="margin-bottom: 0;">
-            <label class="form-label" for="editEventSelect">Select Event</label>
+          <div class="form-group">
+            <label class="form-label" for="editEventSelect">Event</label>
             <select class="form-select" id="editEventSelect" required></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editMatricNo">Matric Number</label>
+            <input class="form-control" type="text" id="editMatricNo" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editPhone">Phone Number</label>
+            <input class="form-control" type="tel" id="editPhone" required>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="editNotes">Remarks / Dietary / Track (Optional)</label>
+            <textarea class="form-control" id="editNotes" rows="2"></textarea>
           </div>
         </div>
         <div class="modal-foot">
           <button type="button" class="btn btn-default" data-close="editModal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>
     </div>
   </div>
 
   <script>
+    let currentUser = null;
     let eventsList = [];
     let recordsList = [];
     let alertTimer = null;
@@ -159,8 +191,11 @@
         window.location.href = '/admin.html';
         return null;
       }
+      currentUser = data.user;
       document.getElementById('studentInfo').textContent =
         `${data.user.full_name} (${data.user.faculty || data.user.email})`;
+      document.getElementById('createStudentName').value =
+        `${data.user.full_name} - ${data.user.faculty || ''}`;
       return data.user;
     }
 
@@ -208,6 +243,16 @@
         opt2.textContent = label;
         editSelect.appendChild(opt2);
       });
+    }
+
+    function openRegisterModal(preselectedEventId = '') {
+      document.getElementById('createRecordForm').reset();
+      if (currentUser) {
+        document.getElementById('createStudentName').value =
+          `${currentUser.full_name} - ${currentUser.faculty || ''}`;
+      }
+      document.getElementById('createEventSelect').value = preselectedEventId ? String(preselectedEventId) : '';
+      openModal('createModal');
     }
 
     function renderEvents() {
@@ -258,7 +303,7 @@
           btn.disabled = true;
         } else {
           btn.textContent = 'Register';
-          btn.addEventListener('click', () => registerForEvent(ev.event_id));
+          btn.addEventListener('click', () => openRegisterModal(ev.event_id));
         }
 
         tdAct.appendChild(btn);
@@ -274,7 +319,7 @@
       if (recordsList.length === 0) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
-        td.colSpan = 7;
+        td.colSpan = 8;
         td.className = 'muted';
         td.textContent = 'No registrations yet.';
         tr.appendChild(td);
@@ -293,6 +338,17 @@
 
         const tdLoc = document.createElement('td');
         tdLoc.textContent = `${rec.event_date} - ${rec.location}`;
+
+        const tdDetails = document.createElement('td');
+        const line1 = document.createElement('div');
+        line1.textContent = [rec.matric_no, rec.phone_number].filter(Boolean).join(' · ') || '-';
+        tdDetails.appendChild(line1);
+        if (rec.participant_notes) {
+          const line2 = document.createElement('div');
+          line2.className = 'muted';
+          line2.textContent = rec.participant_notes;
+          tdDetails.appendChild(line2);
+        }
 
         const tdSub = document.createElement('td');
         tdSub.textContent = formatDate(rec.submission_date);
@@ -319,6 +375,9 @@
           editBtn.addEventListener('click', () => {
             document.getElementById('editRecordId').value = rec.record_id;
             document.getElementById('editEventSelect').value = rec.event_id;
+            document.getElementById('editMatricNo').value = rec.matric_no || '';
+            document.getElementById('editPhone').value = rec.phone_number || '';
+            document.getElementById('editNotes').value = rec.participant_notes || '';
             openModal('editModal');
           });
 
@@ -337,24 +396,9 @@
           tdActions.appendChild(lockSpan);
         }
 
-        tr.append(tdId, tdEvent, tdLoc, tdSub, tdStatus, tdReviewer, tdActions);
+        tr.append(tdId, tdEvent, tdLoc, tdDetails, tdSub, tdStatus, tdReviewer, tdActions);
         tbody.appendChild(tr);
       });
-    }
-
-    async function registerForEvent(eventId) {
-      const res = await fetch('/api/student/records', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ event_id: Number(eventId) })
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        showAlert(data.message || 'Could not submit registration.', 'danger');
-        return;
-      }
-      showAlert('Registration submitted.');
-      await loadData();
     }
 
     async function deleteRecord(recordId) {
@@ -369,25 +413,47 @@
       await loadData();
     }
 
-    document.getElementById('openNewModalBtn').addEventListener('click', () => openModal('createModal'));
+    document.getElementById('openNewModalBtn').addEventListener('click', () => openRegisterModal());
 
     document.getElementById('createRecordForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const eventId = document.getElementById('createEventSelect').value;
-      if (!eventId) return;
+      const payload = {
+        event_id: Number(document.getElementById('createEventSelect').value),
+        matric_no: document.getElementById('createMatricNo').value.trim(),
+        phone_number: document.getElementById('createPhone').value.trim(),
+        participant_notes: document.getElementById('createNotes').value.trim()
+      };
+      if (!payload.event_id) return;
+
+      const res = await fetch('/api/student/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showAlert(data.message || 'Could not submit registration.', 'danger');
+        return;
+      }
       closeModal('createModal');
-      await registerForEvent(eventId);
+      showAlert('Registration submitted.');
+      await loadData();
     });
 
     document.getElementById('editRecordForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const recordId = document.getElementById('editRecordId').value;
-      const eventId = document.getElementById('editEventSelect').value;
+      const payload = {
+        event_id: Number(document.getElementById('editEventSelect').value),
+        matric_no: document.getElementById('editMatricNo').value.trim(),
+        phone_number: document.getElementById('editPhone').value.trim(),
+        participant_notes: document.getElementById('editNotes').value.trim()
+      };
 
       const res = await fetch(`/api/student/records/${recordId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ event_id: Number(eventId) })
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (!res.ok || !data.success) {

@@ -104,12 +104,15 @@ app.post(
 app.post(
   '/api/auth/register',
   asyncHandler(async (req, res) => {
-    const { full_name, email, faculty, password } = req.body || {};
+    const { full_name, email, faculty, password, confirm_password } = req.body || {};
     if (!full_name || !email || !faculty || !password) {
       return res.status(400).json({ success: false, message: 'All fields are required to create a student account.' });
     }
     if (String(password).length < 6) {
       return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
+    }
+    if (confirm_password !== undefined && String(password) !== String(confirm_password)) {
+      return res.status(400).json({ success: false, message: 'Passwords do not match.' });
     }
 
     const password_hash = bcrypt.hashSync(String(password), 10);
@@ -166,12 +169,19 @@ app.post(
   '/api/student/records',
   requireStudent,
   asyncHandler(async (req, res) => {
-    const { event_id } = req.body || {};
+    const { event_id, matric_no, phone_number, participant_notes } = req.body || {};
     if (!event_id) {
       return res.status(400).json({ success: false, message: 'Please select an event.' });
     }
+    if (!matric_no || !String(matric_no).trim() || !phone_number || !String(phone_number).trim()) {
+      return res.status(400).json({ success: false, message: 'Matric number and phone number are required.' });
+    }
 
-    const result = await db.createRecord(req.session.user.id, Number(event_id));
+    const result = await db.createRecord(req.session.user.id, Number(event_id), {
+      matric_no,
+      phone_number,
+      participant_notes
+    });
     if (!result.success) {
       return res.status(result.statusCode || 400).json({ success: false, message: result.message });
     }
@@ -185,15 +195,19 @@ app.put(
   '/api/student/records/:recordId',
   requireStudent,
   asyncHandler(async (req, res) => {
-    const { event_id } = req.body || {};
+    const { event_id, matric_no, phone_number, participant_notes } = req.body || {};
     if (!event_id) {
       return res.status(400).json({ success: false, message: 'Please select a target event.' });
+    }
+    if (!matric_no || !String(matric_no).trim() || !phone_number || !String(phone_number).trim()) {
+      return res.status(400).json({ success: false, message: 'Matric number and phone number are required.' });
     }
 
     const result = await db.updatePendingRecord(
       Number(req.params.recordId),
       req.session.user.id,
-      Number(event_id)
+      Number(event_id),
+      { matric_no, phone_number, participant_notes }
     );
     if (!result.success) {
       return res.status(result.statusCode || 400).json({ success: false, message: result.message });

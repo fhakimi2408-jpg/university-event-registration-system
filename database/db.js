@@ -29,9 +29,9 @@ function createMemoryStore() {
       { event_id: 3, event_name: 'AI & Web Development Workshop', event_date: '2027-01-18', location: 'Computer Lab 3, Block B', max_participants: 40 }
     ],
     Record: [
-      { record_id: 1, student_id: 1, event_id: 1, admin_id: null, submission_date: new Date('2026-12-09T10:00:00Z').toISOString(), status: 'Pending' },
-      { record_id: 2, student_id: 2, event_id: 1, admin_id: 1, submission_date: new Date('2026-12-09T09:00:00Z').toISOString(), status: 'Approved' },
-      { record_id: 3, student_id: 3, event_id: 3, admin_id: 2, submission_date: new Date('2026-12-09T08:30:00Z').toISOString(), status: 'Rejected' }
+      { record_id: 1, student_id: 1, event_id: 1, admin_id: null, matric_no: 'D20241110929', phone_number: '011-23456789', participant_notes: 'Web development track', submission_date: new Date('2026-12-09T10:00:00Z').toISOString(), status: 'Pending' },
+      { record_id: 2, student_id: 2, event_id: 1, admin_id: 1, matric_no: 'D20241110834', phone_number: '012-34567890', participant_notes: 'No dietary restrictions', submission_date: new Date('2026-12-09T09:00:00Z').toISOString(), status: 'Approved' },
+      { record_id: 3, student_id: 3, event_id: 3, admin_id: 2, matric_no: 'D20241110844', phone_number: '013-98765432', participant_notes: 'Bringing own laptop', submission_date: new Date('2026-12-09T08:30:00Z').toISOString(), status: 'Rejected' }
     ]
   };
 
@@ -120,7 +120,7 @@ function createMemoryStore() {
         .sort((a, b) => new Date(b.submission_date) - new Date(a.submission_date) || b.record_id - a.record_id);
     },
 
-    async createRecord(studentId, eventId) {
+    async createRecord(studentId, eventId, details = {}) {
       const ev = state.Event.find((e) => e.event_id === Number(eventId));
       if (!ev) return { success: false, statusCode: 404, message: 'Selected event not found.' };
 
@@ -141,6 +141,9 @@ function createMemoryStore() {
         student_id: Number(studentId),
         event_id: Number(eventId),
         admin_id: null,
+        matric_no: String(details.matric_no || '').trim() || null,
+        phone_number: String(details.phone_number || '').trim() || null,
+        participant_notes: String(details.participant_notes || '').trim() || null,
         submission_date: new Date().toISOString(),
         status: 'Pending'
       };
@@ -148,7 +151,7 @@ function createMemoryStore() {
       return { success: true, record: newRec };
     },
 
-    async updatePendingRecord(recordId, studentId, newEventId) {
+    async updatePendingRecord(recordId, studentId, newEventId, details = {}) {
       const rec = state.Record.find((r) => r.record_id === Number(recordId) && r.student_id === Number(studentId));
       if (!rec) return { success: false, statusCode: 404, message: 'Registration record not found.' };
       if (rec.status !== 'Pending') {
@@ -174,6 +177,9 @@ function createMemoryStore() {
       }
 
       rec.event_id = Number(newEventId);
+      if (details.matric_no !== undefined) rec.matric_no = String(details.matric_no).trim() || null;
+      if (details.phone_number !== undefined) rec.phone_number = String(details.phone_number).trim() || null;
+      if (details.participant_notes !== undefined) rec.participant_notes = String(details.participant_notes).trim() || null;
       rec.submission_date = new Date().toISOString();
       return { success: true, record: rec };
     },
@@ -282,6 +288,22 @@ function createMySqlStore() {
           const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
           await bootstrap.query(schemaSql);
           console.log(`Initialized MySQL database "${dbConfig.database}" from database/schema.sql.`);
+        } else {
+          const [cols] = await bootstrap.query(
+            `SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'Record'`,
+            [dbConfig.database]
+          );
+          const colNames = new Set(cols.map((c) => c.COLUMN_NAME));
+          const extraCols = [
+            ['matric_no', 'VARCHAR(30) NULL'],
+            ['phone_number', 'VARCHAR(30) NULL'],
+            ['participant_notes', 'VARCHAR(255) NULL']
+          ];
+          for (const [col, def] of extraCols) {
+            if (!colNames.has(col)) {
+              await bootstrap.query(`ALTER TABLE \`${dbConfig.database}\`.Record ADD COLUMN ${col} ${def}`);
+            }
+          }
         }
       } finally {
         await bootstrap.end();
@@ -372,6 +394,9 @@ function createMySqlStore() {
           r.student_id,
           r.event_id,
           r.admin_id,
+          r.matric_no,
+          r.phone_number,
+          r.participant_notes,
           r.submission_date,
           r.status,
           e.event_name,
@@ -390,7 +415,7 @@ function createMySqlStore() {
       return rows;
     },
 
-    async createRecord(studentId, eventId) {
+    async createRecord(studentId, eventId, details = {}) {
       const [evRows] = await pool.execute(`SELECT * FROM Event WHERE event_id = ? LIMIT 1`, [eventId]);
       if (evRows.length === 0) {
         return { success: false, statusCode: 404, message: 'Selected event not found.' };
@@ -410,16 +435,20 @@ function createMySqlStore() {
         return { success: false, statusCode: 400, message: 'Event has reached maximum participant capacity.' };
       }
 
+      const matricNo = String(details.matric_no || '').trim() || null;
+      const phoneNo = String(details.phone_number || '').trim() || null;
+      const notes = String(details.participant_notes || '').trim() || null;
+
       const [result] = await pool.execute(
-        `INSERT INTO Record (student_id, event_id, admin_id, status) VALUES (?, ?, NULL, 'Pending')`,
-        [studentId, eventId]
+        `INSERT INTO Record (student_id, event_id, admin_id, matric_no, phone_number, participant_notes, status) VALUES (?, ?, NULL, ?, ?, ?, 'Pending')`,
+        [studentId, eventId, matricNo, phoneNo, notes]
       );
 
       const [created] = await pool.execute(`SELECT * FROM Record WHERE record_id = ?`, [result.insertId]);
       return { success: true, record: created[0] };
     },
 
-    async updatePendingRecord(recordId, studentId, newEventId) {
+    async updatePendingRecord(recordId, studentId, newEventId, details = {}) {
       const [recRows] = await pool.execute(
         `SELECT * FROM Record WHERE record_id = ? AND student_id = ? LIMIT 1`,
         [recordId, studentId]
@@ -449,9 +478,13 @@ function createMySqlStore() {
         return { success: false, statusCode: 400, message: 'Target event has reached maximum participant capacity.' };
       }
 
+      const matricNo = details.matric_no !== undefined ? (String(details.matric_no).trim() || null) : recRows[0].matric_no;
+      const phoneNo = details.phone_number !== undefined ? (String(details.phone_number).trim() || null) : recRows[0].phone_number;
+      const notes = details.participant_notes !== undefined ? (String(details.participant_notes).trim() || null) : recRows[0].participant_notes;
+
       await pool.execute(
-        `UPDATE Record SET event_id = ?, submission_date = CURRENT_TIMESTAMP WHERE record_id = ? AND student_id = ? AND status = 'Pending'`,
-        [newEventId, recordId, studentId]
+        `UPDATE Record SET event_id = ?, matric_no = ?, phone_number = ?, participant_notes = ?, submission_date = CURRENT_TIMESTAMP WHERE record_id = ? AND student_id = ? AND status = 'Pending'`,
+        [newEventId, matricNo, phoneNo, notes, recordId, studentId]
       );
 
       const [updated] = await pool.execute(`SELECT * FROM Record WHERE record_id = ?`, [recordId]);
@@ -492,6 +525,9 @@ function createMySqlStore() {
           r.student_id,
           r.event_id,
           r.admin_id,
+          r.matric_no,
+          r.phone_number,
+          r.participant_notes,
           r.submission_date,
           r.status,
           s.full_name AS student_name,
