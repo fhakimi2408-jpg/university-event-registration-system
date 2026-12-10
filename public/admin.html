@@ -3,25 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Portal | University Event Registration System</title>
+  <title>Admin - University Event Registration</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-  <header class="topbar admin-bar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-mark">G2</div>
-        <div>
-          <div class="brand-title">University Event Registration</div>
-          <div class="brand-sub">Administrator Approval Panel</div>
-        </div>
-      </div>
-      <div class="user-actions">
-        <div class="user-chip">
-          <strong id="adminName">Loading...</strong>
-          <span id="adminEmail"></span>
-        </div>
-        <button type="button" class="btn btn-outline-light btn-sm" id="logoutBtn">Logout</button>
+  <header class="navbar navbar-admin">
+    <div class="navbar-inner">
+      <div class="navbar-brand">University Event Registration (Admin)</div>
+      <div class="navbar-right">
+        <span class="navbar-user" id="adminInfo">Loading...</span>
+        <button type="button" class="btn btn-nav btn-sm" id="logoutBtn">Logout</button>
       </div>
     </div>
   </header>
@@ -29,62 +20,40 @@
   <main class="container">
     <div id="adminAlert" class="alert" role="alert"></div>
 
-    <div class="page-header">
-      <div>
-        <h2>Registration Approvals &amp; Overview</h2>
-        <p>Review incoming student submissions and approve or reject Pending registrations (FR5).</p>
-      </div>
-      <button type="button" class="btn btn-outline" id="refreshBtn">Refresh Records</button>
+    <div class="page-top">
+      <h2>Student Event Registrations</h2>
+      <button type="button" class="btn btn-default" id="refreshBtn">Refresh</button>
     </div>
 
-    <!-- Summary Stats -->
-    <section class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-label">Total Records</div>
-        <div class="stat-value" id="statTotal">0</div>
+    <section class="section-card">
+      <div class="section-head">
+        <div class="filter-bar" id="filterBar">
+          <button type="button" class="filter-btn active" data-filter="ALL">All (<span id="countAll">0</span>)</button>
+          <button type="button" class="filter-btn" data-filter="Pending">Pending (<span id="countPending">0</span>)</button>
+          <button type="button" class="filter-btn" data-filter="Approved">Approved (<span id="countApproved">0</span>)</button>
+          <button type="button" class="filter-btn" data-filter="Rejected">Rejected (<span id="countRejected">0</span>)</button>
+        </div>
+        <div>
+          <input type="search" class="form-control" id="searchInput" placeholder="Search name, faculty, or event..." style="width: 240px;">
+        </div>
       </div>
-      <div class="stat-card pending">
-        <div class="stat-label">Pending Review</div>
-        <div class="stat-value" id="statPending">0</div>
-      </div>
-      <div class="stat-card approved">
-        <div class="stat-label">Approved</div>
-        <div class="stat-value" id="statApproved">0</div>
-      </div>
-      <div class="stat-card rejected">
-        <div class="stat-label">Rejected</div>
-        <div class="stat-value" id="statRejected">0</div>
-      </div>
-    </section>
 
-    <!-- Submissions Table -->
-    <section class="card">
-      <div class="card-header">
-        <div class="filter-pills" id="filterPills">
-          <button type="button" class="filter-pill active" data-filter="ALL">All</button>
-          <button type="button" class="filter-pill" data-filter="Pending">Pending</button>
-          <button type="button" class="filter-pill" data-filter="Approved">Approved</button>
-          <button type="button" class="filter-pill" data-filter="Rejected">Rejected</button>
-        </div>
-        <div class="toolbar">
-          <input type="search" class="form-control" id="searchInput" placeholder="Search student, faculty, or event..." style="width: 260px;">
-        </div>
-      </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Record ID</th>
+              <th>ID</th>
               <th>Student</th>
+              <th>Faculty</th>
               <th>Event</th>
-              <th>Submission Date</th>
+              <th>Submitted</th>
               <th>Status</th>
               <th>Reviewed By</th>
-              <th>Decision (FR5)</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody id="adminRecordsBody">
-            <tr><td colspan="7" class="muted">Loading submissions...</td></tr>
+            <tr><td colspan="8" class="muted">Loading submissions...</td></tr>
           </tbody>
         </table>
       </div>
@@ -103,7 +72,7 @@
       clearTimeout(alertTimer);
       alertTimer = setTimeout(() => {
         box.className = 'alert';
-      }, 4500);
+      }, 4000);
     }
 
     function formatDate(val) {
@@ -123,28 +92,27 @@
         window.location.href = '/student.html';
         return null;
       }
-      document.getElementById('adminName').textContent = data.user.full_name;
-      document.getElementById('adminEmail').textContent = data.user.email;
+      document.getElementById('adminInfo').textContent = `${data.user.full_name} (${data.user.email})`;
       return data.user;
     }
 
     async function loadAdminRecords() {
       const res = await fetch('/api/admin/records');
       if (!res.ok) {
-        showAlert('Failed to fetch registration records.', 'danger');
+        showAlert('Failed to load records.', 'danger');
         return;
       }
       const data = await res.json();
       allRecords = data.records || [];
-      renderStats();
+      renderCounts();
       renderTable();
     }
 
-    function renderStats() {
-      document.getElementById('statTotal').textContent = allRecords.length;
-      document.getElementById('statPending').textContent = allRecords.filter((r) => r.status === 'Pending').length;
-      document.getElementById('statApproved').textContent = allRecords.filter((r) => r.status === 'Approved').length;
-      document.getElementById('statRejected').textContent = allRecords.filter((r) => r.status === 'Rejected').length;
+    function renderCounts() {
+      document.getElementById('countAll').textContent = allRecords.length;
+      document.getElementById('countPending').textContent = allRecords.filter((r) => r.status === 'Pending').length;
+      document.getElementById('countApproved').textContent = allRecords.filter((r) => r.status === 'Approved').length;
+      document.getElementById('countRejected').textContent = allRecords.filter((r) => r.status === 'Rejected').length;
     }
 
     function renderTable() {
@@ -163,9 +131,9 @@
       if (filtered.length === 0) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
-        td.colSpan = 7;
+        td.colSpan = 8;
         td.className = 'muted';
-        td.textContent = 'No matching registration records found.';
+        td.textContent = 'No records found.';
         tr.appendChild(td);
         tbody.appendChild(tr);
         return;
@@ -175,32 +143,33 @@
         const tr = document.createElement('tr');
 
         const tdId = document.createElement('td');
-        const strongId = document.createElement('strong');
-        strongId.textContent = `#${rec.record_id}`;
-        tdId.appendChild(strongId);
+        tdId.textContent = rec.record_id;
 
         const tdStudent = document.createElement('td');
-        const sName = document.createElement('strong');
+        const sName = document.createElement('div');
         sName.textContent = rec.student_name;
-        const sSub = document.createElement('div');
-        sSub.className = 'muted';
-        sSub.textContent = `${rec.student_faculty} · ${rec.student_email}`;
-        tdStudent.append(sName, sSub);
+        const sMail = document.createElement('div');
+        sMail.className = 'muted';
+        sMail.textContent = rec.student_email;
+        tdStudent.append(sName, sMail);
+
+        const tdFaculty = document.createElement('td');
+        tdFaculty.textContent = rec.student_faculty;
 
         const tdEvent = document.createElement('td');
-        const eName = document.createElement('strong');
+        const eName = document.createElement('div');
         eName.textContent = rec.event_name;
-        const eSub = document.createElement('div');
-        eSub.className = 'muted';
-        eSub.textContent = `${rec.event_date} · ${rec.location}`;
-        tdEvent.append(eName, eSub);
+        const eDate = document.createElement('div');
+        eDate.className = 'muted';
+        eDate.textContent = `${rec.event_date} · ${rec.location}`;
+        tdEvent.append(eName, eDate);
 
         const tdDate = document.createElement('td');
         tdDate.textContent = formatDate(rec.submission_date);
 
         const tdStatus = document.createElement('td');
         const badge = document.createElement('span');
-        badge.className = `badge badge-${rec.status}`;
+        badge.className = `status status-${rec.status}`;
         badge.textContent = rec.status;
         tdStatus.appendChild(badge);
 
@@ -211,11 +180,11 @@
         const tdDecision = document.createElement('td');
         if (rec.status === 'Pending') {
           const wrap = document.createElement('div');
-          wrap.className = 'toolbar';
+          wrap.className = 'actions-row';
 
           const appBtn = document.createElement('button');
           appBtn.type = 'button';
-          appBtn.className = 'btn btn-success btn-sm';
+          appBtn.className = 'btn btn-approve btn-sm';
           appBtn.textContent = 'Approve';
           appBtn.addEventListener('click', () => updateStatus(rec.record_id, 'Approved'));
 
@@ -230,17 +199,17 @@
         } else {
           const done = document.createElement('span');
           done.className = 'muted';
-          done.textContent = `Decided (${rec.status})`;
+          done.textContent = '-';
           tdDecision.appendChild(done);
         }
 
-        tr.append(tdId, tdStudent, tdEvent, tdDate, tdStatus, tdReviewer, tdDecision);
+        tr.append(tdId, tdStudent, tdFaculty, tdEvent, tdDate, tdStatus, tdReviewer, tdDecision);
         tbody.appendChild(tr);
       });
     }
 
     async function updateStatus(recordId, decision) {
-      if (!confirm(`Mark Registration #${recordId} as ${decision}?`)) return;
+      if (!confirm(`${decision === 'Approved' ? 'Approve' : 'Reject'} registration #${recordId}?`)) return;
       const res = await fetch(`/api/admin/records/${recordId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -251,14 +220,14 @@
         showAlert(data.message || 'Could not update status.', 'danger');
         return;
       }
-      showAlert(`Registration #${recordId} has been ${decision}.`);
+      showAlert(`Registration #${recordId} marked as ${decision}.`);
       await loadAdminRecords();
     }
 
-    document.getElementById('filterPills').addEventListener('click', (e) => {
-      const btn = e.target.closest('.filter-pill');
+    document.getElementById('filterBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-btn');
       if (!btn) return;
-      document.querySelectorAll('.filter-pill').forEach((p) => p.classList.remove('active'));
+      document.querySelectorAll('.filter-btn').forEach((p) => p.classList.remove('active'));
       btn.classList.add('active');
       activeFilter = btn.getAttribute('data-filter');
       renderTable();

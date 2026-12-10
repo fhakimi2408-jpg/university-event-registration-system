@@ -3,75 +3,59 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign In | University Event Registration System</title>
+  <title>Login - University Event Registration</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body class="auth-page">
-  <div class="auth-wrapper">
-    <div class="auth-banner">
-      <span class="auth-pill">DES3083 · TEAM G2</span>
-      <h1>University Event Registration</h1>
-      <p>Campus Event Application &amp; Approval Portal</p>
+  <div class="auth-box">
+    <h1 class="auth-title">University Event Registration</h1>
+    <p class="auth-sub">Sign in with your student or staff account</p>
+
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" id="tabLogin">Sign In</button>
+      <button type="button" class="auth-tab" id="tabRegister">Create Account</button>
     </div>
 
-    <div class="auth-body">
-      <div class="tab-switch">
-        <button type="button" class="tab-btn active" id="tabLogin">Sign In</button>
-        <button type="button" class="tab-btn" id="tabRegister">Student Sign Up</button>
+    <div id="authAlert" class="alert alert-danger" role="alert"></div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label class="form-label" for="loginEmail">Email</label>
+        <input class="form-control" type="email" id="loginEmail" placeholder="name@student.edu.my" required>
       </div>
+      <div class="form-group">
+        <label class="form-label" for="loginPassword">Password</label>
+        <input class="form-control" type="password" id="loginPassword" placeholder="Password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+    </form>
 
-      <div id="authAlert" class="alert alert-danger" role="alert"></div>
-
-      <!-- Login Form (FR1) -->
-      <form id="loginForm">
-        <div class="form-group">
-          <label class="form-label" for="loginEmail">University Email</label>
-          <input class="form-control" type="email" id="loginEmail" placeholder="e.g. haziq@student.edu.my" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="loginPassword">Password</label>
-          <input class="form-control" type="password" id="loginPassword" placeholder="Enter your password" required>
-        </div>
-        <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn">Sign In to Portal</button>
-
-        <div class="demo-box">
-          <div class="demo-box-title">Quick Demo Credentials (Dummy Database)</div>
-          <div class="demo-btn-row">
-            <button type="button" class="btn btn-outline btn-sm" id="fillStudentDemo">Student: Haziq</button>
-            <button type="button" class="btn btn-outline btn-sm" id="fillStudent2Demo">Student: Aina</button>
-            <button type="button" class="btn btn-outline btn-sm" id="fillAdminDemo">Admin: Dr. Ahmad</button>
-          </div>
-        </div>
-      </form>
-
-      <!-- Student Registration Form -->
-      <form id="registerForm" class="hidden">
-        <div class="form-group">
-          <label class="form-label" for="regFullName">Full Name</label>
-          <input class="form-control" type="text" id="regFullName" placeholder="e.g. Siti Nurhaliza" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="regEmail">Student Email</label>
-          <input class="form-control" type="email" id="regEmail" placeholder="e.g. siti@student.edu.my" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="regFaculty">Faculty</label>
-          <select class="form-select" id="regFaculty" required>
-            <option value="">-- Select Faculty --</option>
-            <option value="Faculty of Computing">Faculty of Computing</option>
-            <option value="Faculty of Engineering">Faculty of Engineering</option>
-            <option value="Faculty of Business">Faculty of Business</option>
-            <option value="Faculty of Education">Faculty of Education</option>
-            <option value="Faculty of Science & Mathematics">Faculty of Science &amp; Mathematics</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="regPassword">Password (min. 6 characters)</label>
-          <input class="form-control" type="password" id="regPassword" minlength="6" placeholder="Create password" required>
-        </div>
-        <button type="submit" class="btn btn-navy btn-block" id="registerSubmitBtn">Create Student Account</button>
-      </form>
-    </div>
+    <form id="registerForm" class="hidden">
+      <div class="form-group">
+        <label class="form-label" for="regFullName">Full Name</label>
+        <input class="form-control" type="text" id="regFullName" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="regEmail">Student Email</label>
+        <input class="form-control" type="email" id="regEmail" placeholder="name@student.edu.my" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="regFaculty">Faculty</label>
+        <select class="form-select" id="regFaculty" required>
+          <option value="">Select faculty</option>
+          <option value="Faculty of Computing">Faculty of Computing</option>
+          <option value="Faculty of Engineering">Faculty of Engineering</option>
+          <option value="Faculty of Business">Faculty of Business</option>
+          <option value="Faculty of Education">Faculty of Education</option>
+          <option value="Faculty of Science & Mathematics">Faculty of Science &amp; Mathematics</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="regPassword">Password</label>
+        <input class="form-control" type="password" id="regPassword" minlength="6" placeholder="At least 6 characters" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Register</button>
+    </form>
   </div>
 
   <script>
@@ -81,8 +65,8 @@
     const registerForm = document.getElementById('registerForm');
     const authAlert = document.getElementById('authAlert');
 
-    function showAlert(msg, type = 'danger') {
-      authAlert.className = `alert alert-${type} show`;
+    function showAlert(msg) {
+      authAlert.className = 'alert alert-danger show';
       authAlert.textContent = msg;
     }
 
@@ -107,23 +91,6 @@
       clearAlert();
     });
 
-    // Demo quick-fill buttons
-    document.getElementById('fillStudentDemo').addEventListener('click', () => {
-      document.getElementById('loginEmail').value = 'haziq@student.edu.my';
-      document.getElementById('loginPassword').value = 'student123';
-    });
-
-    document.getElementById('fillStudent2Demo').addEventListener('click', () => {
-      document.getElementById('loginEmail').value = 'aina@student.edu.my';
-      document.getElementById('loginPassword').value = 'student123';
-    });
-
-    document.getElementById('fillAdminDemo').addEventListener('click', () => {
-      document.getElementById('loginEmail').value = 'admin.razak@university.edu.my';
-      document.getElementById('loginPassword').value = 'admin123';
-    });
-
-    // Redirect if already authenticated
     (async () => {
       try {
         const res = await fetch('/api/auth/me');
@@ -134,7 +101,6 @@
       } catch (_) {}
     })();
 
-    // Login submission
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       clearAlert();
@@ -158,7 +124,6 @@
       }
     });
 
-    // Student Sign Up submission
     registerForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       clearAlert();
@@ -177,7 +142,7 @@
         });
         const data = await res.json();
         if (!res.ok || !data.success) {
-          showAlert(data.message || 'Could not register account.');
+          showAlert(data.message || 'Registration failed.');
           return;
         }
         window.location.href = '/student.html';

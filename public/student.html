@@ -3,25 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Student Portal | University Event Registration System</title>
+  <title>Student Dashboard - University Event Registration</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-mark">G2</div>
-        <div>
-          <div class="brand-title">University Event Registration</div>
-          <div class="brand-sub">Student Portal</div>
-        </div>
-      </div>
-      <div class="user-actions">
-        <div class="user-chip">
-          <strong id="studentName">Loading...</strong>
-          <span id="studentMeta"></span>
-        </div>
-        <button type="button" class="btn btn-outline-light btn-sm" id="logoutBtn">Logout</button>
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="navbar-brand">University Event Registration</div>
+      <div class="navbar-right">
+        <span class="navbar-user" id="studentInfo">Loading...</span>
+        <button type="button" class="btn btn-nav btn-sm" id="logoutBtn">Logout</button>
       </div>
     </div>
   </header>
@@ -29,120 +20,96 @@
   <main class="container">
     <div id="statusAlert" class="alert" role="alert"></div>
 
-    <div class="page-header">
-      <div>
-        <h2>My Event Registrations</h2>
-        <p>Browse campus events, submit new registrations, and manage pending records.</p>
-      </div>
-      <button type="button" class="btn btn-primary" id="openNewModalBtn">+ New Registration</button>
+    <div class="page-top">
+      <h2>Event Registration</h2>
+      <button type="button" class="btn btn-primary" id="openNewModalBtn">+ Register Event</button>
     </div>
 
-    <!-- Summary Stats -->
-    <section class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-label">Total Submissions</div>
-        <div class="stat-value" id="statTotal">0</div>
-      </div>
-      <div class="stat-card pending">
-        <div class="stat-label">Pending Review</div>
-        <div class="stat-value" id="statPending">0</div>
-      </div>
-      <div class="stat-card approved">
-        <div class="stat-label">Approved</div>
-        <div class="stat-value" id="statApproved">0</div>
-      </div>
-      <div class="stat-card rejected">
-        <div class="stat-label">Rejected</div>
-        <div class="stat-value" id="statRejected">0</div>
-      </div>
-    </section>
-
-    <!-- Available Events (FR2 quick apply) -->
-    <section class="card">
-      <div class="card-header">
+    <section class="section-card">
+      <div class="section-head">
         <h3>Available Campus Events</h3>
-        <span class="muted">Select an event to submit a registration (FR2)</span>
-      </div>
-      <div class="card-body">
-        <div class="events-grid" id="eventsGrid">
-          <p class="muted">Loading events...</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Student Registration Records (FR2, FR3, FR4) -->
-    <section class="card">
-      <div class="card-header">
-        <h3>My Registration Records</h3>
-        <span class="muted">Pending records can be updated (FR4) or deleted (FR3)</span>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Record ID</th>
+              <th>Event Name</th>
+              <th>Date</th>
+              <th>Location</th>
+              <th>Capacity</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="eventsBody">
+            <tr><td colspan="5" class="muted">Loading events...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <div class="section-head">
+        <h3>My Registrations</h3>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
               <th>Event</th>
-              <th>Event Date &amp; Location</th>
-              <th>Submitted On</th>
+              <th>Date &amp; Location</th>
+              <th>Submitted</th>
               <th>Status</th>
               <th>Reviewed By</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody id="recordsBody">
-            <tr><td colspan="7" class="muted">Loading records...</td></tr>
+            <tr><td colspan="7" class="muted">Loading registrations...</td></tr>
           </tbody>
         </table>
       </div>
     </section>
   </main>
 
-  <!-- Create Registration Modal (FR2) -->
   <div class="modal-backdrop" id="createModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h4>Register for an Event</h4>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h4>Register for Event</h4>
         <button type="button" class="modal-close" data-close="createModal">&times;</button>
       </div>
       <form id="createRecordForm">
         <div class="modal-body">
-          <div class="form-group">
-            <label class="form-label" for="createEventSelect">Select Campus Event</label>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="createEventSelect">Event</label>
             <select class="form-select" id="createEventSelect" required></select>
           </div>
-          <p class="muted" style="margin: 0;">
-            Your participant details (name, email, faculty) from your student profile will be attached automatically, and status will be set to <strong>Pending</strong>.
-          </p>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline" data-close="createModal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Submit Registration</button>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-default" data-close="createModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Edit Pending Registration Modal (FR4) -->
   <div class="modal-backdrop" id="editModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h4>Update Pending Registration</h4>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h4>Update Registration</h4>
         <button type="button" class="modal-close" data-close="editModal">&times;</button>
       </div>
       <form id="editRecordForm">
         <input type="hidden" id="editRecordId">
         <div class="modal-body">
-          <div class="form-group">
-            <label class="form-label" for="editEventSelect">Change Event</label>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="editEventSelect">Select Event</label>
             <select class="form-select" id="editEventSelect" required></select>
           </div>
-          <p class="muted" style="margin: 0;">
-            Updating a Pending record refreshes your submission timestamp while keeping status as <strong>Pending</strong>.
-          </p>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline" data-close="editModal">Cancel</button>
-          <button type="submit" class="btn btn-warning">Save Changes</button>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-default" data-close="editModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
         </div>
       </form>
     </div>
@@ -160,7 +127,7 @@
       clearTimeout(alertTimer);
       alertTimer = setTimeout(() => {
         box.className = 'alert';
-      }, 4500);
+      }, 4000);
     }
 
     function openModal(id) {
@@ -192,8 +159,8 @@
         window.location.href = '/admin.html';
         return null;
       }
-      document.getElementById('studentName').textContent = data.user.full_name;
-      document.getElementById('studentMeta').textContent = `${data.user.faculty || ''} · ${data.user.email}`;
+      document.getElementById('studentInfo').textContent =
+        `${data.user.full_name} (${data.user.faculty || data.user.email})`;
       return data.user;
     }
 
@@ -204,7 +171,7 @@
       ]);
 
       if (!evRes.ok || !recRes.ok) {
-        showAlert('Failed to load dashboard data.', 'danger');
+        showAlert('Could not load data.', 'danger');
         return;
       }
 
@@ -213,17 +180,9 @@
       eventsList = evData.events || [];
       recordsList = recData.records || [];
 
-      renderStats();
       renderEvents();
       renderEventDropdowns();
       renderRecords();
-    }
-
-    function renderStats() {
-      document.getElementById('statTotal').textContent = recordsList.length;
-      document.getElementById('statPending').textContent = recordsList.filter((r) => r.status === 'Pending').length;
-      document.getElementById('statApproved').textContent = recordsList.filter((r) => r.status === 'Approved').length;
-      document.getElementById('statRejected').textContent = recordsList.filter((r) => r.status === 'Rejected').length;
     }
 
     function renderEventDropdowns() {
@@ -234,11 +193,11 @@
 
       const placeholder = document.createElement('option');
       placeholder.value = '';
-      placeholder.textContent = '-- Choose an event --';
+      placeholder.textContent = 'Select an event';
       createSelect.appendChild(placeholder);
 
       eventsList.forEach((ev) => {
-        const label = `${ev.event_name} (${ev.event_date} · ${ev.location})`;
+        const label = `${ev.event_name} (${ev.event_date})`;
         const opt1 = document.createElement('option');
         opt1.value = ev.event_id;
         opt1.textContent = label;
@@ -252,14 +211,17 @@
     }
 
     function renderEvents() {
-      const grid = document.getElementById('eventsGrid');
-      grid.innerHTML = '';
+      const tbody = document.getElementById('eventsBody');
+      tbody.innerHTML = '';
 
       if (eventsList.length === 0) {
-        const p = document.createElement('p');
-        p.className = 'muted';
-        p.textContent = 'No events available.';
-        grid.appendChild(p);
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.className = 'muted';
+        td.textContent = 'No upcoming events.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
         return;
       }
 
@@ -269,32 +231,24 @@
         );
         const isFull = ev.approved_count >= ev.max_participants;
 
-        const card = document.createElement('div');
-        card.className = 'event-card';
+        const tr = document.createElement('tr');
 
-        const top = document.createElement('div');
-        const h4 = document.createElement('h4');
-        h4.textContent = ev.event_name;
+        const tdName = document.createElement('td');
+        tdName.textContent = ev.event_name;
 
-        const meta = document.createElement('div');
-        meta.className = 'event-meta';
-        const dLine = document.createElement('div');
-        dLine.textContent = `Date: ${ev.event_date}`;
-        const lLine = document.createElement('div');
-        lLine.textContent = `Location: ${ev.location}`;
-        meta.append(dLine, lLine);
-        top.append(h4, meta);
+        const tdDate = document.createElement('td');
+        tdDate.textContent = ev.event_date;
 
-        const footer = document.createElement('div');
-        footer.className = 'event-footer';
+        const tdLoc = document.createElement('td');
+        tdLoc.textContent = ev.location;
 
-        const cap = document.createElement('span');
-        cap.className = 'capacity-pill';
-        cap.textContent = `${ev.approved_count} / ${ev.max_participants} approved`;
+        const tdCap = document.createElement('td');
+        tdCap.textContent = `${ev.approved_count} / ${ev.max_participants}`;
 
+        const tdAct = document.createElement('td');
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'btn btn-sm ' + (activeRecord ? 'btn-outline' : 'btn-primary');
+        btn.className = 'btn btn-sm ' + (activeRecord || isFull ? 'btn-default' : 'btn-primary');
 
         if (activeRecord) {
           btn.textContent = activeRecord.status;
@@ -307,9 +261,9 @@
           btn.addEventListener('click', () => registerForEvent(ev.event_id));
         }
 
-        footer.append(cap, btn);
-        card.append(top, footer);
-        grid.appendChild(card);
+        tdAct.appendChild(btn);
+        tr.append(tdName, tdDate, tdLoc, tdCap, tdAct);
+        tbody.appendChild(tr);
       });
     }
 
@@ -322,7 +276,7 @@
         const td = document.createElement('td');
         td.colSpan = 7;
         td.className = 'muted';
-        td.textContent = 'You have not registered for any events yet.';
+        td.textContent = 'No registrations yet.';
         tr.appendChild(td);
         tbody.appendChild(tr);
         return;
@@ -332,45 +286,36 @@
         const tr = document.createElement('tr');
 
         const tdId = document.createElement('td');
-        const strongId = document.createElement('strong');
-        strongId.textContent = `#${rec.record_id}`;
-        tdId.appendChild(strongId);
+        tdId.textContent = rec.record_id;
 
         const tdEvent = document.createElement('td');
-        const evName = document.createElement('strong');
-        evName.textContent = rec.event_name;
-        tdEvent.appendChild(evName);
+        tdEvent.textContent = rec.event_name;
 
         const tdLoc = document.createElement('td');
-        const dateEl = document.createElement('div');
-        dateEl.textContent = rec.event_date;
-        const locEl = document.createElement('div');
-        locEl.className = 'muted';
-        locEl.textContent = rec.location;
-        tdLoc.append(dateEl, locEl);
+        tdLoc.textContent = `${rec.event_date} - ${rec.location}`;
 
         const tdSub = document.createElement('td');
         tdSub.textContent = formatDate(rec.submission_date);
 
         const tdStatus = document.createElement('td');
         const badge = document.createElement('span');
-        badge.className = `badge badge-${rec.status}`;
+        badge.className = `status status-${rec.status}`;
         badge.textContent = rec.status;
         tdStatus.appendChild(badge);
 
         const tdReviewer = document.createElement('td');
         tdReviewer.className = 'muted';
-        tdReviewer.textContent = rec.reviewed_by_name || 'Awaiting review';
+        tdReviewer.textContent = rec.reviewed_by_name || '-';
 
         const tdActions = document.createElement('td');
         if (rec.status === 'Pending') {
           const wrap = document.createElement('div');
-          wrap.className = 'toolbar';
+          wrap.className = 'actions-row';
 
           const editBtn = document.createElement('button');
           editBtn.type = 'button';
-          editBtn.className = 'btn btn-warning btn-sm';
-          editBtn.textContent = 'Update';
+          editBtn.className = 'btn btn-default btn-sm';
+          editBtn.textContent = 'Edit';
           editBtn.addEventListener('click', () => {
             document.getElementById('editRecordId').value = rec.record_id;
             document.getElementById('editEventSelect').value = rec.event_id;
@@ -388,7 +333,7 @@
         } else {
           const lockSpan = document.createElement('span');
           lockSpan.className = 'muted';
-          lockSpan.textContent = 'Finalized';
+          lockSpan.textContent = '-';
           tdActions.appendChild(lockSpan);
         }
 
@@ -408,19 +353,19 @@
         showAlert(data.message || 'Could not submit registration.', 'danger');
         return;
       }
-      showAlert('Registration submitted! Status is Pending.');
+      showAlert('Registration submitted.');
       await loadData();
     }
 
     async function deleteRecord(recordId) {
-      if (!confirm(`Delete Pending registration #${recordId}?`)) return;
+      if (!confirm(`Delete registration #${recordId}?`)) return;
       const res = await fetch(`/api/student/records/${recordId}`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok || !data.success) {
         showAlert(data.message || 'Could not delete registration.', 'danger');
         return;
       }
-      showAlert('Pending registration deleted.');
+      showAlert('Registration deleted.');
       await loadData();
     }
 
@@ -450,7 +395,7 @@
         return;
       }
       closeModal('editModal');
-      showAlert('Pending registration updated successfully.');
+      showAlert('Registration updated.');
       await loadData();
     });
 
