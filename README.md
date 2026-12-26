@@ -1,6 +1,26 @@
 # University Event Registration System
 
-**Course:** DES3083 — Software Engineering Process (Group G2)  
+**Course:** DES3083 — Software Engineering Process (Group G2)
+
+**Group Name:** Interracial Empire
+
+| Name | Matric Number |
+| :--- | :--- |
+| MUHAMMAD FAIZ HUSAINI BIN MOHD HASNIN | D20241110929 |
+| MUHAMMAD FIRDAUS HAKIMI BIN MOHD ROOHAIZARD | D20241110844 |
+| MUHAMMAD HARITH DANIAL BIN MOHD FAISAL | D20241110933 |
+| AHMAD MUQRIN BIN BAHARUDDIN | D20241110932 |
+| ANIF HAIKAL DANIAL BIN NAZRI | D20241114384 |
+| MUHAMMAD YUNUS BIN SAHUL HAMEED | D20241110834 |
+
+**Assigned Software Process Model : Incremental Staged Delivery Model**
+
+Picture Here
+
+**System Description**
+
+The University Event Registration System is a centralized, web-based application designed to replace manual, paper-based, and unstandardized campus event registrations with a structured, automated workflow. It enables students to submit and manage event registration requests online while providing administrators with a dedicated interface to review, verify, and approve or reject those entries.
+
 **Architecture:** 3-Tier Web Application (HTML5/CSS3/JS + Node.js/Express + MySQL `university_event_db`)
 
 ---
