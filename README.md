@@ -15,7 +15,7 @@
 
 **Assigned Software Process Model : Incremental Staged Delivery Model**
 
-Picture Here
+![Screenshot of app](public/img/model.png)
 
 **System Description**
 
